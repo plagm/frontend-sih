@@ -1,0 +1,772 @@
+"use client"
+
+import type React from "react"
+import { useState, useRef } from "react"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { useAuth } from "./auth-context"
+
+const text = {
+  en: {
+    welcome: "Welcome back",
+    kmrlSystem: "KMRL Document Management System",
+    logout: "Logout",
+    dashboard: "Dashboard",
+    uploadDocuments: "Upload Documents",
+    maintenance: "Maintenance",
+    incidentReport: "Incident Report",
+    vendorInvoices: "Vendor Invoices",
+    po: "PO",
+    hr: "HR",
+    totalDocuments: "Total Documents",
+    pendingApprovals: "Pending Approvals",
+    recentUploads: "Recent Uploads",
+    activeDepartments: "Active Departments",
+    recentActivity: "Recent Activity",
+    latestDocumentActivities: "Latest document activities across all departments",
+    viewAll: "View All",
+    selectDepartment: "Select Department",
+    chooseDepartment: "Choose department",
+    dropFilesHere: "Drop files here or click to upload",
+    supportedFiles: "Support for PDF, DOC, XLS, PPT and image files up to 10MB",
+    browseFiles: "Browse Files",
+    description: "Description (Optional)",
+    addDescription: "Add a description for these documents...",
+    selectedFiles: "Selected Files",
+    clearAll: "Clear All",
+    documents: "Documents",
+    noDocumentsYet: "No Documents Yet",
+    uploadToThisDepartment: "Upload documents to this department using the Upload Documents section",
+    goToUpload: "Go to Upload",
+    addDocument: "Add Document",
+    download: "Download",
+    uploaded: "Uploaded",
+    documentManagement: "Document Management",
+    overviewAndStatistics: "Overview and statistics",
+    uploadNewFiles: "Upload new files",
+    maintenanceRecords: "Maintenance records",
+    reportIncidents: "Report incidents",
+    manageInvoices: "Manage invoices",
+    purchaseOrders: "Purchase orders",
+    hrDocuments: "HR documents",
+    fromLastMonth: "from last month",
+    fromLastWeek: "from last week",
+    fromYesterday: "from yesterday",
+    allSystemsOperational: "All systems operational",
+    documentUploaded: "Document uploaded",
+    invoiceProcessed: "Invoice processed",
+    poApproved: "PO approved",
+    incidentReported: "Incident reported",
+    hoursAgo: "hours ago",
+    dayAgo: "day ago",
+    by: "by",
+  },
+  ml: {
+    welcome: "സ്വാഗതം",
+    kmrlSystem: "കെഎംആർഎൽ ഡോക്യുമെന്റ് മാനേജ്മെന്റ് സിസ്റ്റം",
+    logout: "ലോഗ് ഔട്ട്",
+    dashboard: "ഡാഷ്ബോർഡ്",
+    uploadDocuments: "ഡോക്യുമെന്റുകൾ അപ്‌ലോഡ് ചെയ്യുക",
+    maintenance: "മെയിന്റനൻസ്",
+    incidentReport: "സംഭവ റിപ്പോർട്ട്",
+    vendorInvoices: "വെണ്ടർ ഇൻവോയ്സുകൾ",
+    po: "പിഒ",
+    hr: "എച്ച്ആർ",
+    totalDocuments: "മൊത്തം ഡോക്യുമെന്റുകൾ",
+    pendingApprovals: "അനുമതി കാത്തിരിക്കുന്നവ",
+    recentUploads: "സമീപകാല അപ്‌ലോഡുകൾ",
+    activeDepartments: "സജീവ വകുപ്പുകൾ",
+    recentActivity: "സമീപകാല പ്രവർത്തനം",
+    latestDocumentActivities: "എല്ലാ വകുപ്പുകളിലെയും ഏറ്റവും പുതിയ ഡോക്യുമെന്റ് പ്രവർത്തനങ്ങൾ",
+    viewAll: "എല്ലാം കാണുക",
+    selectDepartment: "വകുപ്പ് തിരഞ്ഞെടുക്കുക",
+    chooseDepartment: "വകുപ്പ് തിരഞ്ഞെടുക്കുക",
+    dropFilesHere: "ഫയലുകൾ ഇവിടെ ഇടുക അല്ലെങ്കിൽ അപ്‌ലോഡ് ചെയ്യാൻ ക്ലിക്ക് ചെയ്യുക",
+    supportedFiles: "10MB വരെയുള്ള PDF, DOC, XLS, PPT, ഇമേജ് ഫയലുകൾക്കുള്ള പിന്തുണ",
+    browseFiles: "ഫയലുകൾ ബ്രൗസ് ചെയ്യുക",
+    description: "വിവരണം (ഓപ്ഷണൽ)",
+    addDescription: "ഈ ഡോക്യുമെന്റുകൾക്കായി ഒരു വിവരണം ചേർക്കുക...",
+    selectedFiles: "തിരഞ്ഞെടുത്ത ഫയലുകൾ",
+    clearAll: "എല്ലാം മായ്ക്കുക",
+    documents: "ഡോക്യുമെന്റുകൾ",
+    noDocumentsYet: "ഇതുവരെ ഡോക്യുമെന്റുകളില്ല",
+    uploadToThisDepartment: "അപ്‌ലോഡ് ഡോക്യുമെന്റുകൾ വിഭാഗം ഉപയോഗിച്ച് ഈ വകുപ്പിലേക്ക് ഡോക്യുമെന്റുകൾ അപ്‌ലോഡ് ചെയ്യുക",
+    goToUpload: "അപ്‌ലോഡിലേക്ക് പോകുക",
+    addDocument: "ഡോക്യുമെന്റ് ചേർക്കുക",
+    download: "ഡൗൺലോഡ്",
+    uploaded: "അപ്‌ലോഡ് ചെയ്തത്",
+    documentManagement: "ഡോക്യുമെന്റ് മാനേജ്മെന്റ്",
+    overviewAndStatistics: "അവലോകനവും സ്ഥിതിവിവരക്കണക്കുകളും",
+    uploadNewFiles: "പുതിയ ഫയലുകൾ അപ്‌ലോഡ് ചെയ്യുക",
+    maintenanceRecords: "മെയിന്റനൻസ് രേഖകൾ",
+    reportIncidents: "സംഭവങ്ങൾ റിപ്പോർട്ട് ചെയ്യുക",
+    manageInvoices: "ഇൻവോയ്സുകൾ കൈകാര്യം ചെയ്യുക",
+    purchaseOrders: "പർച്ചേസ് ഓർഡറുകൾ",
+    hrDocuments: "എച്ച്ആർ ഡോക്യുമെന്റുകൾ",
+    fromLastMonth: "കഴിഞ്ഞ മാസത്തിൽ നിന്ന്",
+    fromLastWeek: "കഴിഞ്ഞ ആഴ്ചയിൽ നിന്ന്",
+    fromYesterday: "ഇന്നലെ മുതൽ",
+    allSystemsOperational: "എല്ലാ സിസ്റ്റങ്ങളും പ്രവർത്തനക്ഷമം",
+    documentUploaded: "ഡോക്യുമെന്റ് അപ്‌ലോഡ് ചെയ്തു",
+    invoiceProcessed: "ഇൻവോയ്സ് പ്രോസസ്സ് ചെയ്തു",
+    poApproved: "പിഒ അംഗീകരിച്ചു",
+    incidentReported: "സംഭവം റിപ്പോർട്ട് ചെയ്തു",
+    hoursAgo: "മണിക്കൂർ മുമ്പ്",
+    dayAgo: "ദിവസം മുമ്പ്",
+    by: "എഴുതിയത്",
+  },
+}
+
+const getSidebarItems = (language: "en" | "ml") => [
+  {
+    id: "dashboard",
+    name: text[language].dashboard,
+    icon: "📊",
+    description: text[language].overviewAndStatistics,
+  },
+  { id: "upload", name: text[language].uploadDocuments, icon: "📤", description: text[language].uploadNewFiles },
+  {
+    id: "maintenance",
+    name: text[language].maintenance,
+    icon: "🏢",
+    description: text[language].maintenanceRecords,
+  },
+  {
+    id: "incident",
+    name: text[language].incidentReport,
+    icon: "⚠️",
+    description: text[language].reportIncidents,
+  },
+  { id: "vendor", name: text[language].vendorInvoices, icon: "🧾", description: text[language].manageInvoices },
+  { id: "po", name: text[language].po, icon: "📄", description: text[language].purchaseOrders },
+  { id: "hr", name: text[language].hr, icon: "👥", description: text[language].hrDocuments },
+]
+
+const departments = ["Maintenance", "Incident Reports", "Vendor Invoices", "PO", "HR"]
+
+const mockStats = {
+  totalDocuments: 1247,
+  pendingApprovals: 23,
+  recentUploads: 156,
+  departments: 4,
+}
+
+const recentActivity = [
+  {
+    id: 1,
+    action: "Document uploaded",
+    file: "Safety_Protocol_2024.pdf",
+    user: "John Doe",
+    time: "2 hours ago",
+    status: "success",
+  },
+  {
+    id: 2,
+    action: "Invoice processed",
+    file: "INV-2024-001.pdf",
+    user: "Sarah Wilson",
+    time: "4 hours ago",
+    status: "success",
+  },
+  {
+    id: 3,
+    action: "PO approved",
+    file: "PO-2024-045.pdf",
+    user: "Mike Johnson",
+    time: "6 hours ago",
+    status: "success",
+  },
+  {
+    id: 4,
+    action: "Incident reported",
+    file: "INC-2024-012.pdf",
+    user: "Emma Davis",
+    time: "1 day ago",
+    status: "warning",
+  },
+]
+
+const documentsByDepartment: Record<string, any[]> = {
+  Maintenance: [
+    {
+      name: "Equipment_Maintenance_Log.pdf",
+      size: 2048576,
+      uploadDate: "2024-01-15",
+      description: "Monthly maintenance records",
+    },
+    { name: "Safety_Inspection_Report.pdf", size: 1536000, uploadDate: "2024-01-10" },
+  ],
+  "Incident Reports": [
+    {
+      name: "Incident_Report_001.pdf",
+      size: 1024000,
+      uploadDate: "2024-01-12",
+      description: "Platform safety incident",
+    },
+  ],
+  "Vendor Invoices": [
+    { name: "Invoice_VEN_001.pdf", size: 512000, uploadDate: "2024-01-14", description: "Cleaning services invoice" },
+    { name: "Invoice_VEN_002.pdf", size: 768000, uploadDate: "2024-01-13" },
+  ],
+  PO: [{ name: "PO_2024_001.pdf", size: 1280000, uploadDate: "2024-01-11", description: "Equipment purchase order" }],
+  HR: [
+    {
+      name: "Employee_Handbook.pdf",
+      size: 3072000,
+      uploadDate: "2024-01-09",
+      description: "Updated employee guidelines",
+    },
+  ],
+}
+
+export function KMRLDashboard() {
+  const [activeSection, setActiveSection] = useState("dashboard")
+  const [isDark, setIsDark] = useState(false)
+  const [language, setLanguage] = useState<"en" | "ml">("en")
+  const { user, logout } = useAuth()
+
+  const [uploadedFiles, setUploadedFiles] = useState<File[]>([])
+  const [selectedDepartment, setSelectedDepartment] = useState("")
+  const [description, setDescription] = useState("")
+  const [dragActive, setDragActive] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const [documents, setDocuments] = useState(documentsByDepartment)
+
+  const toggleTheme = () => {
+    setIsDark(!isDark)
+    document.documentElement.classList.toggle("dark")
+  }
+
+  const toggleLanguage = () => {
+    setLanguage(language === "en" ? "ml" : "en")
+  }
+
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true)
+    } else if (e.type === "dragleave") {
+      setDragActive(false)
+    }
+  }
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setDragActive(false)
+
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      const files = Array.from(e.dataTransfer.files)
+      setUploadedFiles((prev) => [...prev, ...files])
+    }
+  }
+
+  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const files = Array.from(e.target.files)
+      setUploadedFiles((prev) => [...prev, ...files])
+    }
+  }
+
+  const handleBrowseClick = () => {
+    fileInputRef.current?.click()
+  }
+
+  const removeFile = (index: number) => {
+    setUploadedFiles((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes === 0) return "0 Bytes"
+    const k = 1024
+    const sizes = ["Bytes", "KB", "MB", "GB"]
+    const i = Math.floor(Math.log(bytes) / Math.log(k))
+    return Number.parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i]
+  }
+
+  const handleUpload = () => {
+    if (uploadedFiles.length === 0) {
+      alert("Please select files to upload first.")
+      return
+    }
+
+    if (!selectedDepartment) {
+      alert("Please select a department.")
+      return
+    }
+
+    const newDocuments = uploadedFiles.map((file) => ({
+      name: file.name,
+      size: file.size,
+      uploadDate: new Date().toISOString().split("T")[0],
+      description: description || undefined,
+    }))
+
+    setDocuments((prev) => ({
+      ...prev,
+      [selectedDepartment]: [...(prev[selectedDepartment] || []), ...newDocuments],
+    }))
+
+    setTimeout(() => {
+      alert(`Successfully uploaded ${uploadedFiles.length} file(s) to ${selectedDepartment} department!`)
+      setUploadedFiles([])
+      setSelectedDepartment("")
+      setDescription("")
+    }, 500)
+  }
+
+  const sidebarItems = getSidebarItems(language)
+
+  const renderDashboardContent = () => {
+    switch (activeSection) {
+      case "dashboard":
+        return (
+          <div className="space-y-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">{text[language].totalDocuments}</CardTitle>
+                  <span className="text-2xl">📄</span>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{mockStats.totalDocuments}</div>
+                  <p className="text-xs text-muted-foreground">+12% {text[language].fromLastMonth}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">{text[language].pendingApprovals}</CardTitle>
+                  <span className="text-2xl">⏰</span>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{mockStats.pendingApprovals}</div>
+                  <p className="text-xs text-muted-foreground">-3% {text[language].fromLastWeek}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">{text[language].recentUploads}</CardTitle>
+                  <span className="text-2xl">📈</span>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{mockStats.recentUploads}</div>
+                  <p className="text-xs text-muted-foreground">+8% {text[language].fromYesterday}</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">{text[language].activeDepartments}</CardTitle>
+                  <span className="text-2xl">🏢</span>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{mockStats.departments}</div>
+                  <p className="text-xs text-muted-foreground">{text[language].allSystemsOperational}</p>
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card className="bg-card border border-border shadow-sm">
+              <CardHeader className="pb-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="text-xl">{text[language].recentActivity}</CardTitle>
+                    <CardDescription>{text[language].latestDocumentActivities}</CardDescription>
+                  </div>
+                  <Button variant="outline" size="sm" className="bg-background">
+                    {text[language].viewAll}
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {recentActivity.map((activity) => (
+                    <div key={activity.id} className="activity-item group">
+                      <div className="flex items-center gap-4">
+                        <div
+                          className={`p-2 rounded-full ${
+                            activity.status === "success"
+                              ? "bg-green-500/10 text-green-500"
+                              : activity.status === "warning"
+                              ? "bg-orange-500/10 text-orange-500"
+                              : "bg-red-500/10 text-red-500"
+                          }`}
+                        >
+                          {activity.status === "success" ? "✅" : activity.status === "warning" ? "⚠️" : "❌"}
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center justify-between">
+                            <p className="font-medium text-foreground">
+                              {language === "ml"
+                                ? activity.action === "Document uploaded"
+                                  ? text[language].documentUploaded
+                                  : activity.action === "Invoice processed"
+                                  ? text[language].invoiceProcessed
+                                  : activity.action === "PO approved"
+                                  ? text[language].poApproved
+                                  : activity.action === "Incident reported"
+                                  ? text[language].incidentReported
+                                  : activity.action
+                                : activity.action}
+                            </p>
+                            <span className="text-xs text-muted-foreground">
+                              {language === "ml"
+                                ? activity.time.includes("hours")
+                                  ? activity.time.replace("hours ago", ` ${text[language].hoursAgo}`)
+                                  : activity.time.includes("day")
+                                  ? activity.time.replace("day ago", ` ${text[language].dayAgo}`)
+                                  : activity.time
+                                : activity.time}
+                            </span>
+                          </div>
+                          <p className="text-sm text-muted-foreground">
+                            {activity.file} {text[language].by} {activity.user}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )
+
+      case "upload":
+        return (
+          <div className="space-y-6">
+            <Card className="bg-card border border-border shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-xl">{text[language].uploadDocuments}</CardTitle>
+                <CardDescription>Upload files to specific departments with descriptions</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="space-y-2">
+                  <Label htmlFor="department" className="text-sm font-medium">
+                    {text[language].selectDepartment}
+                  </Label>
+                  <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
+                    <SelectTrigger className="bg-background border-border">
+                      <SelectValue placeholder={text[language].chooseDepartment} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {departments.map((dept) => (
+                        <SelectItem key={dept} value={dept}>
+                          {language === "ml"
+                            ? dept === "Maintenance"
+                              ? text[language].maintenance
+                              : dept === "Incident Reports"
+                              ? text[language].incidentReport
+                              : dept === "Vendor Invoices"
+                              ? text[language].vendorInvoices
+                              : dept === "PO"
+                              ? text[language].po
+                              : dept === "HR"
+                              ? text[language].hr
+                              : dept
+                            : dept}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div
+                  className={`border-2 border-dashed border-border rounded-lg p-8 text-center transition-colors ${
+                    dragActive ? "border-primary bg-primary/5" : ""
+                  }`}
+                  onDragEnter={handleDrag}
+                  onDragLeave={handleDrag}
+                  onDragOver={handleDrag}
+                  onDrop={handleDrop}
+                >
+                  <div className="p-4 bg-primary/10 rounded-full w-fit mx-auto mb-4">
+                    <span className="text-4xl">📤</span>
+                  </div>
+                  <h3 className="text-lg font-semibold text-foreground mb-2">{text[language].dropFilesHere}</h3>
+                  <p className="text-muted-foreground mb-6">{text[language].supportedFiles}</p>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    multiple
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.gif"
+                    onChange={handleFileInput}
+                    className="hidden"
+                  />
+                  <Button variant="outline" onClick={handleBrowseClick} className="bg-background">
+                    ➕ {text[language].browseFiles}
+                  </Button>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="description">{text[language].description}</Label>
+                  <Textarea
+                    id="description"
+                    placeholder={text[language].addDescription}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    rows={3}
+                  />
+                </div>
+
+                {uploadedFiles.length > 0 && (
+                  <div className="space-y-4">
+                    <h4 className="font-semibold text-foreground">
+                      {text[language].selectedFiles} ({uploadedFiles.length})
+                    </h4>
+                    <div className="space-y-3">
+                      {uploadedFiles.map((file, index) => (
+                        <div key={index} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg group">
+                          <div className="flex items-center gap-3">
+                            <div className="p-2 bg-primary/10 rounded-lg">
+                              <span className="text-xl">📄</span>
+                            </div>
+                            <div>
+                              <p className="font-medium text-foreground">{file.name}</p>
+                              <p className="text-sm text-muted-foreground">{formatFileSize(file.size)}</p>
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeFile(index)}
+                            className="opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive"
+                          >
+                            🗑️
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex gap-3 pt-4">
+                      <Button
+                        onClick={handleUpload}
+                        disabled={!selectedDepartment}
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
+                      >
+                        📤 {text[language].uploadDocuments}
+                      </Button>
+                      <Button variant="outline" onClick={() => setUploadedFiles([])} className="bg-background">
+                        {text[language].clearAll}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )
+
+      default:
+        const departmentName = sidebarItems.find((item) => item.id === activeSection)?.name
+        const departmentDocs = documents[departmentName || ""] || []
+
+        return (
+          <div className="space-y-6">
+            <Card className="bg-card border border-border shadow-sm">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="text-xl">
+                      {departmentName} {text[language].documents}
+                    </CardTitle>
+                    <CardDescription>
+                      {departmentDocs.length > 0
+                        ? `${departmentDocs.length} document(s) in this department`
+                        : text[language].noDocumentsYet}
+                    </CardDescription>
+                  </div>
+                  {departmentDocs.length > 0 && (
+                    <Button variant="outline" size="sm" className="bg-background">
+                      ➕ {text[language].addDocument}
+                    </Button>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent>
+                {departmentDocs.length > 0 ? (
+                  <div className="space-y-3">
+                    {departmentDocs.map((doc, index) => (
+                      <div key={index} className="flex items-center justify-between p-4 bg-muted/50 rounded-lg group">
+                        <div className="flex items-center gap-4">
+                          <div className="p-3 bg-primary/10 rounded-lg">
+                            <span className="text-2xl">📄</span>
+                          </div>
+                          <div className="flex-1">
+                            <p className="font-medium text-foreground">{doc.name}</p>
+                            <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
+                              <span>{formatFileSize(doc.size)}</span>
+                              <span>•</span>
+                              <span>
+                                {text[language].uploaded}: {doc.uploadDate}
+                              </span>
+                            </div>
+                            {doc.description && (
+                              <p className="text-sm text-muted-foreground mt-2 bg-background rounded px-2 py-1 inline-block">
+                                {doc.description}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="bg-background opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          ⬇️ {text[language].download}
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-12">
+                    <div className="p-4 bg-primary/10 rounded-full w-fit mx-auto mb-4">
+                      <span className="text-4xl">📄</span>
+                    </div>
+                    <h3 className="text-lg font-semibold mb-2">{text[language].noDocumentsYet}</h3>
+                    <p className="text-muted-foreground mb-6 max-w-sm mx-auto">
+                      {text[language].uploadToThisDepartment}
+                    </p>
+                    <Button variant="outline" onClick={() => setActiveSection("upload")} className="bg-background">
+                      📤 {text[language].goToUpload}
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )
+    }
+  }
+
+  return (
+    <div className={`flex h-screen bg-background ${isDark ? "dark" : ""}`}>
+      <div className="w-72 bg-sidebar-background border-r border-sidebar-border flex-col hidden lg:flex shadow-sm">
+        {/* Header */}
+        <div className="p-6 border-b border-sidebar-border bg-sidebar-primary">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-primary/15 rounded-lg">
+              <span className="text-2xl">🏢</span>
+            </div>
+            <div>
+              <h1 className="text-lg font-semibold text-sidebar-primary-foreground">KMRL</h1>
+              <p className="text-xs text-sidebar-primary-foreground/70">{text[language].documentManagement}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Navigation */}
+        <nav className="flex-1 p-4">
+          <div className="space-y-1">
+            {sidebarItems.map((item) => {
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveSection(item.id)}
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all duration-200 ${
+                    activeSection === item.id
+                      ? "bg-[#f2f2f2] dark:bg-zinc-800 text-sidebar-foreground shadow-sm"
+                      : "text-sidebar-foreground hover:bg-sidebar-accent hover:shadow-sm"
+                  }`}
+                >
+                  <span className="text-xl">{item.icon}</span>
+                  <div className="flex-1">
+                    <p className="font-medium">{item.name}</p>
+                    <p
+                      className={`text-xs transition-colors ${
+                        activeSection === item.id ? "text-sidebar-foreground/80" : "text-sidebar-foreground/60"
+                      }`}
+                    >
+                      {item.description}
+                    </p>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </nav>
+
+        {/* User Profile */}
+        <div className="p-4 border-t border-sidebar-border bg-sidebar-primary">
+          <div className="flex items-center gap-3 mb-4">
+            <Avatar className="h-10 w-10 border-2 border-primary/20">
+              <AvatarFallback className="bg-primary/10 text-primary font-semibold">
+                {user?.username?.charAt(0).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-sidebar-primary-foreground truncate">{user?.username}</p>
+              <p className="text-xs text-sidebar-primary-foreground/70 truncate">
+                {language === "ml"
+                  ? user?.department === "Maintenance"
+                    ? text[language].maintenance
+                    : user?.department === "Incident Reports"
+                    ? text[language].incidentReport
+                    : user?.department === "Vendor Invoices"
+                    ? text[language].vendorInvoices
+                    : user?.department === "PO"
+                    ? text[language].po
+                    : user?.department === "HR"
+                    ? text[language].hr
+                    : user?.department
+                  : user?.department}
+              </p>
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={logout}
+            className="w-full bg-sidebar-background border-sidebar-border hover:bg-sidebar-accent"
+          >
+            🚪 {text[language].logout}
+          </Button>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <header className="bg-card/80 backdrop-blur-sm border-b border-border px-6 py-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-semibold text-foreground">
+                {sidebarItems.find((item) => item.id === activeSection)?.name || text[language].dashboard}
+              </h2>
+              <p className="text-muted-foreground mt-1">
+                {text[language].welcome}, {user?.username}!
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={toggleTheme}
+                className="h-9 w-9 bg-background border-border hover:bg-muted"
+              >
+                {isDark ? "☀️" : "🌙"}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={toggleLanguage}
+                className="h-9 px-3 bg-background border-border hover:bg-muted"
+              >
+                🌐 {language === "en" ? "മലയാളം" : "English"}
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 p-6 overflow-auto bg-muted/30">
+          <div className="max-w-7xl mx-auto">{renderDashboardContent()}</div>
+        </main>
+      </div>
+    </div>
+  )
+}
