@@ -18,10 +18,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog"
 
-// NOTE: The 'text' object, 'getSidebarItems', 'departments', 'mockStats', 
-// 'recentActivity', and 'documentsByDepartment' constants are unchanged and are assumed to be here.
-// ... (all the constant data from the previous code block)
-
+// NOTE: All constant data (text, getSidebarItems, mockStats, etc.) is unchanged.
 const text = {
   en: {
     welcome: "Welcome back",
@@ -287,34 +284,28 @@ const documentsByDepartment: Record<string, any[]> = {
   ],
 }
 
-
 export function KMRLDashboard() {
   const [activeSection, setActiveSection] = useState("dashboard")
   const [isDark, setIsDark] = useState(false)
   const [language, setLanguage] = useState<"en" | "ml">("en")
   const { user, logout } = useAuth()
 
-  // Uploader State
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([])
   const [selectedDepartment, setSelectedDepartment] = useState("")
   const [description, setDescription] = useState("")
   const [dragActive, setDragActive] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  // Data State
   const [documents, setDocuments] = useState(documentsByDepartment)
 
-  // General AI Chat State
   const [isChatOpen, setIsChatOpen] = useState(false)
   const [chatInput, setChatInput] = useState("")
   const [chatMessages, setChatMessages] = useState<Array<{ role: "user" | "assistant"; content: string }>>([])
-  
-  // Document-specific Chat State
+
   const [showDocChat, setShowDocChat] = useState(false)
   const [docChatInput, setDocChatInput] = useState("")
   const [docChatMessages, setDocChatMessages] = useState<Array<{ role: "user" | "assistant"; content: string }>>([])
-  
-  // Post-Upload Popup Workflow State
+
   const [showDocPopup, setShowDocPopup] = useState(false)
   const [docFlowStep, setDocFlowStep] = useState<"summary" | "chat">("summary")
   const [summaryText, setSummaryText] = useState("")
@@ -396,7 +387,6 @@ export function KMRLDashboard() {
     return Number.parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i]
   }
 
-  // MODIFIED: This function now starts the entire post-upload popup flow
   const handleUpload = () => {
     if (uploadedFiles.length === 0) {
       alert("Please select files to upload first.")
@@ -407,28 +397,32 @@ export function KMRLDashboard() {
       return
     }
 
-    // Stash the files and department for the final upload
     setPendingFiles(uploadedFiles)
     setPendingDepartment(selectedDepartment)
     setLastUploadedFileNames(uploadedFiles.map((f) => f.name))
 
-    // --- NEW: Generate hardcoded summary ---
-    const fileNames = uploadedFiles.map((f) => f.name).join(", ")
-    const hardcodedSummary = `This is a summary for the document(s): ${fileNames}. Please review and edit as needed. This text is automatically generated and can be modified.`
-    // Prioritize user's description from the textarea, otherwise use the hardcoded one
-    setSummaryText(description.trim() ? description.trim() : hardcodedSummary)
-    // --- End of new code ---
+    const hardcodedSummary = `**Subject:** Weekend Service Suspension for Track Maintenance
 
-    // Reset and open the popup
+**Affected Route:** No metro service between Maharaja's College and M.G. Road stations.
+
+**Date & Time:**
+- Starts: Saturday, September 27, 2025, at 6:00 AM.
+- Ends: Sunday, September 28, 2025, at 10:00 PM.
+
+**Reason:** Urgent track maintenance and signaling work is scheduled to ensure passenger safety and service reliability.
+
+**Resumption of Service:** Normal services will resume on all lines from the first train on Monday, September 29, 2025.
+`
+
+    setSummaryText(description.trim() ? description.trim() : hardcodedSummary)
+
     setSummaryLocked(false)
-    setDocFlowStep("summary") // Start at the summary step
+    setDocFlowStep("summary")
     setShowDocPopup(true)
   }
 
-  // This function is now only called from the popup at the end of the flow
   const finalizeUpload = () => {
     if (pendingFiles.length === 0 || !pendingDepartment) {
-      // Defensive check, should not happen in normal flow
       setShowDocPopup(false)
       return
     }
@@ -438,7 +432,6 @@ export function KMRLDashboard() {
       name: file.name,
       size: file.size,
       uploadDate: today,
-      // Use the confirmed summary from the popup
       description: summaryText.trim() ? summaryText.trim() : undefined,
     }))
 
@@ -447,7 +440,6 @@ export function KMRLDashboard() {
       [pendingDepartment]: [...(prev[pendingDepartment] || []), ...newDocuments],
     }))
 
-    // Reset all states for a clean uploader form
     setUploadedFiles([])
     setSelectedDepartment("")
     setDescription("")
@@ -456,41 +448,62 @@ export function KMRLDashboard() {
     setSummaryText("")
     setSummaryLocked(false)
     setDocFlowStep("summary")
-    setShowDocPopup(false) // Close the popup
+    setShowDocPopup(false)
   }
 
+  // --- MODIFIED: New welcome message for the doc chat ---
   const openDocChat = () => {
     setShowDocChat(true)
-    const label = lastUploadedFileNames.length > 0 ? lastUploadedFileNames.join(", ") : "document"
     setDocChatMessages([
       {
         role: "assistant",
-        content: `You can ask about these file(s): ${label}. AI integration will be added soon.`,
+        content: "Hello! I have read the document about the service suspension. Ask me anything about the affected route, dates, or the reason for the maintenance.",
       },
     ])
   }
+  // --- End of modification ---
 
+
+  // --- MODIFIED: Demo chatbot logic ---
   const handleDocChatSend = (e: React.FormEvent) => {
     e.preventDefault()
     const value = docChatInput.trim()
     if (!value) return
+
+    const lowerCaseValue = value.toLowerCase()
+    let assistantResponse = "I can only answer questions about the service suspension notice. Please ask about the route, date, or reason for the maintenance."
+
+    if (lowerCaseValue.includes("hello") || lowerCaseValue.includes("hi")) {
+      assistantResponse = "Hello! How can I help you with the service suspension document?"
+    } else if (lowerCaseValue.includes("what") || lowerCaseValue.includes("subject") || lowerCaseValue.includes("issue")) {
+      assistantResponse = "The document is about a planned Weekend Service Suspension for track maintenance."
+    } else if (lowerCaseValue.includes("where") || lowerCaseValue.includes("route") || lowerCaseValue.includes("station")) {
+      assistantResponse = "The service suspension is between Maharaja's College and M.G. Road stations."
+    } else if (lowerCaseValue.includes("when") || lowerCaseValue.includes("date") || lowerCaseValue.includes("start")) {
+        assistantResponse = "The suspension starts on Saturday, September 27, 2025, at 6:00 AM and ends on Sunday, September 28, 2025, at 10:00 PM."
+    } else if (lowerCaseValue.includes("end") || lowerCaseValue.includes("finish") || lowerCaseValue.includes("over")) {
+      assistantResponse = "The work is scheduled to end on Sunday, September 28, 2025, at 10:00 PM."
+    } else if (lowerCaseValue.includes("resume") || lowerCaseValue.includes("normal") || lowerCaseValue.includes("back")) {
+      assistantResponse = "Normal train services will resume from the first train on Monday, September 29, 2025."
+    } else if (lowerCaseValue.includes("why") || lowerCaseValue.includes("reason")) {
+      assistantResponse = "The suspension is due to urgent track maintenance and signaling work to ensure passenger safety."
+    }
+    
     setDocChatMessages((prev) => [
       ...prev,
       { role: "user", content: value },
-      {
-        role: "assistant",
-        content: "Thanks! Once AI is connected, I’ll respond with relevant insights.",
-      },
+      { role: "assistant", content: assistantResponse },
     ])
     setDocChatInput("")
   }
+  // --- End of modification ---
+
 
   const sidebarItems = getSidebarItems(language)
 
   const renderDashboardContent = () => {
     switch (activeSection) {
       case "dashboard":
-        // This case is unchanged
         return (
           <div className="space-y-8">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -708,10 +721,9 @@ export function KMRLDashboard() {
                       ))}
                     </div>
 
-                    {/* --- MODIFIED: Simplified the buttons --- */}
                     <div className="flex gap-3 pt-4">
                       <Button
-                        onClick={handleUpload} // This now starts the popup flow
+                        onClick={handleUpload}
                         disabled={!selectedDepartment}
                         className="bg-primary text-primary-foreground hover:bg-primary/90"
                       >
@@ -721,7 +733,6 @@ export function KMRLDashboard() {
                         {text[language].clearAll}
                       </Button>
                     </div>
-                     {/* --- End of modification --- */}
                   </div>
                 )}
               </CardContent>
@@ -729,7 +740,6 @@ export function KMRLDashboard() {
           </div>
         )
       default:
-        // This case is unchanged
         const departmentName = sidebarItems.find((item) => item.id === activeSection)?.name
         const departmentDocs = documents[departmentName || ""] || []
 
@@ -811,178 +821,290 @@ export function KMRLDashboard() {
     }
   }
 
-  // The main return with Sidebar, Header, Main Content, and Dialogs
-  // This part is largely unchanged except for the removal of the redundant dialog
   return (
     <div className={`flex h-screen bg-background ${isDark ? "dark" : ""}`}>
-        {/* --- Sidebar (unchanged) --- */}
-        <div className="w-72 bg-sidebar-background border-r border-sidebar-border flex-col hidden lg:flex shadow-sm">
-            <div className="p-6 border-b border-sidebar-border bg-sidebar-primary">
-                <div className="flex items-center gap-3">
-                    <div className="p-2 bg-primary/15 rounded-lg"><span className="text-2xl">🏢</span></div>
-                    <div>
-                        <h1 className="text-lg font-semibold text-sidebar-primary-foreground">KMRL</h1>
-                        <p className="text-xs text-sidebar-primary-foreground/70">{text[language].documentManagement}</p>
-                    </div>
-                </div>
+      {/* Sidebar */}
+      <div className="w-72 bg-sidebar-background border-r border-sidebar-border flex-col hidden lg:flex shadow-sm">
+        <div className="p-6 border-b border-sidebar-border bg-sidebar-primary">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-primary/15 rounded-lg">
+              <span className="text-2xl">🏢</span>
             </div>
-            <nav className="flex-1 p-4">
-                <div className="space-y-1">
-                    {sidebarItems.map((item) => (
-                        <button key={item.id} onClick={() => setActiveSection(item.id)} className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all duration-200 ${activeSection === item.id ? "bg-primary text-primary-foreground shadow-sm" : "text-sidebar-foreground hover:bg-sidebar-accent hover:shadow-sm"}`}>
-                            <span className="text-xl">{item.icon}</span>
-                            <div className="flex-1">
-                                <p className="font-medium">{item.name}</p>
-                                <p className={`text-xs transition-colors ${activeSection === item.id ? "text-primary-foreground/80" : "text-sidebar-foreground/60"}`}>{item.description}</p>
-                            </div>
-                        </button>
-                    ))}
-                </div>
-            </nav>
-            <div className="p-4 border-t border-sidebar-border bg-sidebar-primary">
-                <div className="flex items-center gap-3 mb-4">
-                    <Avatar className="h-10 w-10 border-2 border-primary/20">
-                        <AvatarFallback className="bg-primary/10 text-primary font-semibold">{user?.username?.charAt(0).toUpperCase()}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-sidebar-primary-foreground truncate">{user?.username}</p>
-                        <p className="text-xs text-sidebar-primary-foreground/70 truncate">{user?.department}</p>
-                    </div>
-                </div>
-                <Button variant="outline" size="sm" onClick={logout} className="w-full bg-sidebar-background border-sidebar-border hover:bg-sidebar-accent">
-                    🚪 {text[language].logout}
-                </Button>
+            <div>
+              <h1 className="text-lg font-semibold text-sidebar-primary-foreground">KMRL</h1>
+              <p className="text-xs text-sidebar-primary-foreground/70">{text[language].documentManagement}</p>
             </div>
+          </div>
         </div>
-
-        {/* --- Main Content (unchanged) --- */}
-        <div className="flex-1 flex flex-col overflow-hidden">
-            <header className="bg-card/80 backdrop-blur-sm border-b border-border px-6 py-4 shadow-sm">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h2 className="text-2xl font-semibold text-foreground">{sidebarItems.find((item) => item.id === activeSection)?.name || text[language].dashboard}</h2>
-                        <p className="text-muted-foreground mt-1">{text[language].welcome}, {user?.username}!</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <Button variant="outline" size="icon" onClick={toggleTheme} className="h-9 w-9 bg-background border-border hover:bg-muted">{isDark ? "☀️" : "🌙"}</Button>
-                        <Button variant="outline" size="sm" onClick={toggleLanguage} className="h-9 px-3 bg-background border-border hover:bg-muted">🌐 {language === "en" ? "മലയാളം" : "English"}</Button>
-                    </div>
+        <nav className="flex-1 p-4">
+          <div className="space-y-1">
+            {sidebarItems.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setActiveSection(item.id)}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all duration-200 ${
+                  activeSection === item.id
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-sidebar-foreground hover:bg-sidebar-accent hover:shadow-sm"
+                }`}
+              >
+                <span className="text-xl">{item.icon}</span>
+                <div className="flex-1">
+                  <p className="font-medium">{item.name}</p>
+                  <p
+                    className={`text-xs transition-colors ${
+                      activeSection === item.id ? "text-primary-foreground/80" : "text-sidebar-foreground/60"
+                    }`}
+                  >
+                    {item.description}
+                  </p>
                 </div>
-            </header>
-            <main className="flex-1 p-6 overflow-auto bg-muted/30">
-                <div className="max-w-7xl mx-auto">{renderDashboardContent()}</div>
-            </main>
+              </button>
+            ))}
+          </div>
+        </nav>
+        <div className="p-4 border-t border-sidebar-border bg-sidebar-primary">
+          <div className="flex items-center gap-3 mb-4">
+            <Avatar className="h-10 w-10 border-2 border-primary/20">
+              <AvatarFallback className="bg-primary/10 text-primary font-semibold">
+                {user?.username?.charAt(0).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-sidebar-primary-foreground truncate">{user?.username}</p>
+              <p className="text-xs text-sidebar-primary-foreground/70 truncate">{user?.department}</p>
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={logout}
+            className="w-full bg-sidebar-background border-sidebar-border hover:bg-sidebar-accent"
+          >
+            🚪 {text[language].logout}
+          </Button>
         </div>
+      </div>
 
-        {/* --- AI Assistant Chat Widget (unchanged) --- */}
-        <div className="fixed bottom-6 right-6 z-50">
-            {!isChatOpen && (
-                <Button onClick={() => openChat()} className="shadow-lg bg-primary text-primary-foreground hover:bg-primary/90 rounded-full px-4 py-6 h-auto" aria-label={text[language].chatWithAI} title={text[language].chatWithAI}>
-                    <span className="mr-2">🤖</span><span className="font-medium">{text[language].chatWithAI}</span>
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <header className="bg-card/80 backdrop-blur-sm border-b border-border px-6 py-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-semibold text-foreground">
+                {sidebarItems.find((item) => item.id === activeSection)?.name || text[language].dashboard}
+              </h2>
+              <p className="text-muted-foreground mt-1">
+                {text[language].welcome}, {user?.username}!
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={toggleTheme}
+                className="h-9 w-9 bg-background border-border hover:bg-muted"
+              >
+                {isDark ? "☀️" : "🌙"}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={toggleLanguage}
+                className="h-9 px-3 bg-background border-border hover:bg-muted"
+              >
+                🌐 {language === "en" ? "മലയാളം" : "English"}
+              </Button>
+            </div>
+          </div>
+        </header>
+        <main className="flex-1 p-6 overflow-auto bg-muted/30">
+          <div className="max-w-7xl mx-auto">{renderDashboardContent()}</div>
+        </main>
+      </div>
+
+      {/* AI Assistant Chat Widget */}
+      <div className="fixed bottom-6 right-6 z-50">
+        {!isChatOpen && (
+          <Button
+            onClick={() => openChat()}
+            className="shadow-lg bg-primary text-primary-foreground hover:bg-primary/90 rounded-full px-4 py-6 h-auto"
+            aria-label={text[language].chatWithAI}
+            title={text[language].chatWithAI}
+          >
+            <span className="mr-2">🤖</span>
+            <span className="font-medium">{text[language].chatWithAI}</span>
+          </Button>
+        )}
+        {isChatOpen && (
+          <div className="w-[360px] max-w-[92vw] bg-card border border-border rounded-xl shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/40">
+              <div className="flex items-center gap-2">
+                <span className="text-xl">🤖</span>
+                <p className="font-semibold text-foreground">{text[language].aiAssistant}</p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="bg-background"
+                onClick={() => setIsChatOpen(false)}
+                aria-label={text[language].close}
+                title={text[language].close}
+              >
+                ✖
+              </Button>
+            </div>
+            <div className="max-h-[60vh] overflow-y-auto p-3 space-y-2">
+              {chatMessages.map((m, i) => (
+                <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                  <div
+                    className={`px-3 py-2 rounded-lg text-sm leading-relaxed ${
+                      m.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+                    }`}
+                  >
+                    {m.content}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <form onSubmit={handleChatSend} className="p-3 border-t border-border bg-background flex items-center gap-2">
+              <input
+                type="text"
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                placeholder={text[language].typeMessage}
+                className="flex-1 h-10 rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary"
+                aria-label={text[language].typeMessage}
+              />
+              <Button type="submit" className="h-10">
+                {text[language].send}
+              </Button>
+            </form>
+          </div>
+        )}
+      </div>
+
+      {/* Post-upload Popup */}
+      <Dialog open={showDocPopup} onOpenChange={setShowDocPopup}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              {docFlowStep === "summary" ? text[language].postUploadTitleSummary : text[language].docAssistant}
+            </DialogTitle>
+            <DialogDescription>
+              {docFlowStep === "summary" ? text[language].postUploadDescSummary : text[language].askAboutThisDocument}
+            </DialogDescription>
+          </DialogHeader>
+
+          {lastUploadedFileNames.length > 0 && (
+            <div className="rounded-md bg-muted/50 p-2 text-sm text-muted-foreground mb-2">
+              {lastUploadedFileNames.join(", ")}
+            </div>
+          )}
+
+          {docFlowStep === "summary" && (
+            <div className="space-y-2">
+              <Label htmlFor="summaryText" className="text-sm font-medium">
+                {text[language].summaryLabel}
+              </Label>
+              <Textarea
+                id="summaryText"
+                value={summaryText}
+                onChange={(e) => setSummaryText(e.target.value)}
+                placeholder={text[language].enterSummaryPlaceholder}
+                rows={10}
+                disabled={summaryLocked}
+              />
+              {summaryLocked && <p className="text-xs text-muted-foreground">{text[language].summaryConfirmedNote}</p>}
+            </div>
+          )}
+
+          {docFlowStep === "chat" && (
+            <div className="space-y-3">
+              <div className="rounded-md border bg-background p-3 text-sm">
+                <p className="text-foreground mb-2">{text[language].summaryLabel}</p>
+                <div className="rounded bg-muted p-2 text-foreground whitespace-pre-wrap">{summaryText || "—"}</div>
+              </div>
+              <div className="rounded-md border bg-background p-3 text-sm">
+                <p className="text-foreground mb-2">{text[language].proceedToChat}</p>
+                <div className="flex gap-2">
+                  <Button onClick={openDocChat}>🤖 {text[language].proceedToChat}</Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSummaryLocked(false)
+                      setDocFlowStep("summary")
+                    }}
+                    className="bg-background"
+                  >
+                    ← {text[language].back}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            {docFlowStep === "summary" ? (
+              <Button
+                className="bg-primary text-primary-foreground"
+                onClick={() => {
+                  setSummaryLocked(true)
+                  setDocFlowStep("chat")
+                }}
+                disabled={summaryText.trim().length === 0}
+              >
+                ✅ {text[language].confirmSummary}
+              </Button>
+            ) : (
+              <>
+                <Button className="bg-primary text-primary-foreground" onClick={finalizeUpload}>
+                  ⬆️ {text[language].uploadNow}
                 </Button>
+                <Button variant="outline" className="bg-background" onClick={finalizeUpload}>
+                  {text[language].skipChatUpload}
+                </Button>
+              </>
             )}
-            {isChatOpen && (
-                <div className="w-[360px] max-w-[92vw] bg-card border border-border rounded-xl shadow-2xl overflow-hidden">
-                    <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/40">
-                        <div className="flex items-center gap-2"><span className="text-xl">🤖</span><p className="font-semibold text-foreground">{text[language].aiAssistant}</p></div>
-                        <Button variant="outline" size="sm" className="bg-background" onClick={() => setIsChatOpen(false)} aria-label={text[language].close} title={text[language].close}>✖</Button>
-                    </div>
-                    <div className="max-h-[60vh] overflow-y-auto p-3 space-y-2">
-                        {chatMessages.map((m, i) => (
-                            <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-                                <div className={`px-3 py-2 rounded-lg text-sm leading-relaxed ${m.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}>{m.content}</div>
-                            </div>
-                        ))}
-                    </div>
-                    <form onSubmit={handleChatSend} className="p-3 border-t border-border bg-background flex items-center gap-2">
-                        <input type="text" value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder={text[language].typeMessage} className="flex-1 h-10 rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary" aria-label={text[language].typeMessage}/>
-                        <Button type="submit" className="h-10">{text[language].send}</Button>
-                    </form>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Document Assistant Chat */}
+      <Dialog open={showDocChat} onOpenChange={setShowDocChat}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{text[language].docAssistant}</DialogTitle>
+            <DialogDescription>{text[language].askAboutThisDocument}</DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[50vh] overflow-y-auto space-y-2 p-1">
+            {docChatMessages.map((m, i) => (
+              <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                <div
+                  className={`px-3 py-2 rounded-lg text-sm leading-relaxed max-w-[85%] ${
+                    m.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+                  }`}
+                >
+                  {m.content}
                 </div>
-            )}
-        </div>
-
-        {/* --- MODIFIED: Single, Unified Post-upload Popup --- */}
-        <Dialog open={showDocPopup} onOpenChange={setShowDocPopup}>
-            <DialogContent className="sm:max-w-lg">
-                <DialogHeader>
-                    <DialogTitle>{docFlowStep === "summary" ? text[language].postUploadTitleSummary : text[language].docAssistant}</DialogTitle>
-                    <DialogDescription>{docFlowStep === "summary" ? text[language].postUploadDescSummary : text[language].askAboutThisDocument}</DialogDescription>
-                </DialogHeader>
-
-                {lastUploadedFileNames.length > 0 && (
-                    <div className="rounded-md bg-muted/50 p-2 text-sm text-muted-foreground mb-2">
-                        {lastUploadedFileNames.join(", ")}
-                    </div>
-                )}
-
-                {docFlowStep === "summary" && (
-                    <div className="space-y-2">
-                        <Label htmlFor="summaryText" className="text-sm font-medium">{text[language].summaryLabel}</Label>
-                        <Textarea id="summaryText" value={summaryText} onChange={(e) => setSummaryText(e.target.value)} placeholder={text[language].enterSummaryPlaceholder} rows={4} disabled={summaryLocked}/>
-                        {summaryLocked && <p className="text-xs text-muted-foreground">{text[language].summaryConfirmedNote}</p>}
-                    </div>
-                )}
-
-                {docFlowStep === "chat" && (
-                    <div className="space-y-3">
-                        <div className="rounded-md border bg-background p-3 text-sm">
-                            <p className="text-foreground mb-2">{text[language].summaryLabel}</p>
-                            <div className="rounded bg-muted p-2 text-foreground">{summaryText || "—"}</div>
-                        </div>
-                        <div className="rounded-md border bg-background p-3 text-sm">
-                            <p className="text-foreground mb-2">{text[language].proceedToChat}</p>
-                            <div className="flex gap-2">
-                                <Button onClick={openDocChat}>🤖 {text[language].proceedToChat}</Button>
-                                <Button variant="outline" onClick={() => { setSummaryLocked(false); setDocFlowStep("summary"); }} className="bg-background">
-                                    ← {text[language].back}
-                                </Button>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                <DialogFooter className="gap-2 sm:gap-0">
-                    {docFlowStep === "summary" ? (
-                        <Button className="bg-primary text-primary-foreground" onClick={() => { setSummaryLocked(true); setDocFlowStep("chat"); }} disabled={summaryText.trim().length === 0}>
-                            ✅ {text[language].confirmSummary}
-                        </Button>
-                    ) : (
-                        <>
-                            <Button className="bg-primary text-primary-foreground" onClick={finalizeUpload}>
-                                ⬆️ {text[language].uploadNow}
-                            </Button>
-                            <Button variant="outline" className="bg-background" onClick={finalizeUpload}>
-                                {text[language].skipChatUpload}
-                            </Button>
-                        </>
-                    )}
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-
-        {/* --- Document Assistant Chat (unchanged) --- */}
-        <Dialog open={showDocChat} onOpenChange={setShowDocChat}>
-            <DialogContent className="sm:max-w-lg">
-                <DialogHeader>
-                    <DialogTitle>{text[language].docAssistant}</DialogTitle>
-                    <DialogDescription>{text[language].askAboutThisDocument}</DialogDescription>
-                </DialogHeader>
-                <div className="max-h-[50vh] overflow-y-auto space-y-2">
-                    {docChatMessages.map((m, i) => (
-                        <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-                            <div className={`px-3 py-2 rounded-lg text-sm leading-relaxed ${m.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}>{m.content}</div>
-                        </div>
-                    ))}
-                </div>
-                <form onSubmit={handleDocChatSend} className="flex items-center gap-2 pt-2">
-                    <input type="text" value={docChatInput} onChange={(e) => setDocChatInput(e.target.value)} placeholder={text[language].typeMessage} className="flex-1 h-10 rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary" aria-label={text[language].typeMessage}/>
-                    <Button type="submit" className="h-10">{text[language].send}</Button>
-                </form>
-            </DialogContent>
-        </Dialog>
-
-        {/* --- Redundant Summary Flow Popup has been REMOVED --- */}
+              </div>
+            ))}
+          </div>
+          <form onSubmit={handleDocChatSend} className="flex items-center gap-2 pt-2">
+            <input
+              type="text"
+              value={docChatInput}
+              onChange={(e) => setDocChatInput(e.target.value)}
+              placeholder={text[language].typeMessage}
+              className="flex-1 h-10 rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary"
+              aria-label={text[language].typeMessage}
+            />
+            <Button type="submit" className="h-10">
+              {text[language].send}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
