@@ -9,6 +9,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { useAuth } from "./auth-context"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog"
 
 const text = {
   en: {
@@ -72,6 +80,14 @@ const text = {
     typeMessage: "Type a message…",
     send: "Send",
     close: "Close",
+    documentAITools: "Document AI Tools",
+    postUploadTitle: "Document ready",
+    postUploadDesc: "You can now chat with this document or request a quick summary.",
+    chatWithDocument: "Chat with Document",
+    summarize: "Summarize",
+    docAssistant: "Document Assistant",
+    askAboutThisDocument: "Ask anything about the uploaded document(s). AI integration coming soon.",
+    summaryQueued: "Summary request noted. We will show it here soon.",
   },
   ml: {
     welcome: "സ്വാഗതം",
@@ -134,6 +150,14 @@ const text = {
     typeMessage: "സന്ദേശം ടൈപ്പ് ചെയ്യുക…",
     send: "അയയ്ക്കുക",
     close: "അടയ്ക്കുക",
+    documentAITools: "ഡോക്ക്യൂമെന്റ് AI ടൂൾസ്",
+    postUploadTitle: "ഡോക്ക്യൂമെന്റ് തയ്യാറായി",
+    postUploadDesc: "ഇപ്പോൾ നിങ്ങൾക്ക് ഈ ഡോക്ക്യൂമെന്റുമായി ചാറ്റ് ചെയ്യാം അല്ലെങ്കിൽ ഒരു ചുരുക്കം ആവശ്യപ്പെടാം.",
+    chatWithDocument: "ഡോക്ക്യൂമെന്റുമായി ചാറ്റ്",
+    summarize: "സംഗ്രഹിക്കുക",
+    docAssistant: "ഡോക്ക്യൂമെന്റ് സഹായി",
+    askAboutThisDocument: "അപ്‌ലോഡ് ചെയ്ത ഡോക്ക്യൂമെന്റിനെക്കുറിച്ച് എന്തും ചോദിക്കാം. AI ഇന്റഗ്രേഷൻ ഉടൻ.",
+    summaryQueued: "സംഗ്രഹ ആവശ്യകം രേഖപ്പെടുത്തി. ഉടൻ ഇവിടെ കാണിക്കും.",
   },
 }
 
@@ -253,14 +277,21 @@ export function KMRLDashboard() {
 
   const [documents, setDocuments] = useState(documentsByDepartment)
 
-  const [isChatOpen, setIsChatOpen] = useState(false)
-  const [chatMessages, setChatMessages] = useState<Array<{ role: "user" | "assistant"; content: string }>>([
+  const [showDocPopup, setShowDocPopup] = useState(false)
+  const [showDocChat, setShowDocChat] = useState(false)
+  const [docChatMessages, setDocChatMessages] = useState<Array<{ role: "user" | "assistant"; content: string }>>([
     {
       role: "assistant",
-      content: "Hi! I can help describe your documents and answer questions. AI integration will be added soon.",
+      content:
+        "Hi! I can answer questions about general KMRL website documents and guidelines. AI integration will be added soon.",
     },
   ])
+  const [docChatInput, setDocChatInput] = useState("")
+  const [lastUploadedFileNames, setLastUploadedFileNames] = useState<string[]>([])
+  const [summaryRequested, setSummaryRequested] = useState<string | null>(null)
+  const [isChatOpen, setIsChatOpen] = useState(false)
   const [chatInput, setChatInput] = useState("")
+  const [chatMessages, setChatMessages] = useState<Array<{ role: "user" | "assistant"; content: string }>>([])
 
   const openChat = (prefill?: string) => {
     setIsChatOpen(true)
@@ -364,12 +395,56 @@ export function KMRLDashboard() {
       [selectedDepartment]: [...(prev[selectedDepartment] || []), ...newDocuments],
     }))
 
-    setTimeout(() => {
-      alert(`Successfully uploaded ${uploadedFiles.length} file(s) to ${selectedDepartment} department!`)
-      setUploadedFiles([])
-      setSelectedDepartment("")
-      setDescription("")
-    }, 500)
+    setLastUploadedFileNames(uploadedFiles.map((f) => f.name))
+    setShowDocPopup(true)
+
+    // Reset uploader inputs
+    setUploadedFiles([])
+    setSelectedDepartment("")
+    setDescription("")
+  }
+
+  const openDocChat = () => {
+    setShowDocPopup(false)
+    setShowDocChat(true)
+    const label = lastUploadedFileNames.length
+      ? lastUploadedFileNames.join(", ")
+      : language === "ml"
+        ? "ഡോക്ക്യൂമെന്റ്"
+        : "document"
+    setDocChatMessages([
+      {
+        role: "assistant",
+        content:
+          (language === "ml"
+            ? `ഈ ഫയലുകളെ കുറിച്ച് എന്തും ചോദിക്കാം: ${label}. `
+            : `You can ask about these file(s): ${label}. `) +
+          (language === "ml" ? "AI ഇന്റഗ്രേഷൻ ഉടൻ ലഭ്യമാകും." : "AI integration will be added soon."),
+      },
+    ])
+  }
+
+  const handleDocChatSend = (e: React.FormEvent) => {
+    e.preventDefault()
+    const value = docChatInput.trim()
+    if (!value) return
+    setDocChatMessages((prev) => [
+      ...prev,
+      { role: "user", content: value },
+      {
+        role: "assistant",
+        content:
+          language === "ml"
+            ? "നന്ദി! AI കണക്ട് ചെയ്താൽ ഞാൻ പ്രസക്തമായ മറുപടി നൽകും."
+            : "Thanks! Once AI is connected, I’ll respond with relevant insights.",
+      },
+    ])
+    setDocChatInput("")
+  }
+
+  const requestSummary = () => {
+    setShowDocPopup(false)
+    setSummaryRequested(lastUploadedFileNames.join(", "))
   }
 
   const sidebarItems = getSidebarItems(language)
@@ -565,24 +640,14 @@ export function KMRLDashboard() {
                   />
                 </div>
 
-                <Card className="bg-card border border-border">
-                  <CardHeader>
-                    <CardTitle className="text-base">{text[language].aiAssistant}</CardTitle>
-                    <CardDescription>{text[language].aiAssistantDesc}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex items-center justify-between gap-3">
-                    <div className="text-sm text-muted-foreground">{text[language].describeWithAI}</div>
-                    <Button
-                      variant="outline"
-                      className="bg-background"
-                      onClick={() => openChat(generateAIDescriptionPrompt())}
-                      aria-label={text[language].openAssistant}
-                      title={text[language].openAssistant}
-                    >
-                      🤖 {text[language].openAssistant}
-                    </Button>
-                  </CardContent>
-                </Card>
+                {summaryRequested && (
+                  <Card className="bg-muted/40 border border-border">
+                    <CardHeader>
+                      <CardTitle className="text-base">{text[language].summarize}</CardTitle>
+                      <CardDescription>{text[language].summaryQueued}</CardDescription>
+                    </CardHeader>
+                  </Card>
+                )}
 
                 {uploadedFiles.length > 0 && (
                   <div className="space-y-4">
@@ -905,6 +970,67 @@ export function KMRLDashboard() {
           </div>
         )}
       </div>
+
+      {/* Post-upload Popup */}
+      <Dialog open={showDocPopup} onOpenChange={setShowDocPopup}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{text[language].postUploadTitle}</DialogTitle>
+            <DialogDescription>{text[language].postUploadDesc}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            {lastUploadedFileNames.length > 0 && (
+              <div className="rounded-md bg-muted/50 p-2 text-sm text-muted-foreground">
+                {lastUploadedFileNames.join(", ")}
+              </div>
+            )}
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button className="bg-primary text-primary-foreground" onClick={openDocChat}>
+              🤖 {text[language].chatWithDocument}
+            </Button>
+            <Button variant="outline" className="bg-background" onClick={requestSummary}>
+              📝 {text[language].summarize}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Document Assistant Chat */}
+      <Dialog open={showDocChat} onOpenChange={setShowDocChat}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{text[language].docAssistant}</DialogTitle>
+            <DialogDescription>{text[language].askAboutThisDocument}</DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[50vh] overflow-y-auto space-y-2">
+            {docChatMessages.map((m, i) => (
+              <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                <div
+                  className={`px-3 py-2 rounded-lg text-sm leading-relaxed ${
+                    m.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+                  }`}
+                >
+                  {m.content}
+                </div>
+              </div>
+            ))}
+          </div>
+          <form onSubmit={handleDocChatSend} className="flex items-center gap-2 pt-2">
+            <input
+              type="text"
+              value={docChatInput}
+              onChange={(e) => setDocChatInput(e.target.value)}
+              placeholder={text[language].typeMessage}
+              className="flex-1 h-10 rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary"
+              aria-label={text[language].typeMessage}
+            />
+            <Button type="submit" className="h-10">
+              {text[language].send}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
