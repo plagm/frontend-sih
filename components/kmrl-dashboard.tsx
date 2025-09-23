@@ -64,6 +64,14 @@ const text = {
     hoursAgo: "hours ago",
     dayAgo: "day ago",
     by: "by",
+    chatWithAI: "Chat with AI",
+    aiAssistant: "AI Assistant",
+    aiAssistantDesc: "Get help summarizing or describing your documents. AI integration coming soon.",
+    openAssistant: "Open Assistant",
+    describeWithAI: "Describe with AI",
+    typeMessage: "Type a message…",
+    send: "Send",
+    close: "Close",
   },
   ml: {
     welcome: "സ്വാഗതം",
@@ -118,6 +126,14 @@ const text = {
     hoursAgo: "മണിക്കൂർ മുമ്പ്",
     dayAgo: "ദിവസം മുമ്പ്",
     by: "എഴുതിയത്",
+    chatWithAI: "AI ചാറ്റ്",
+    aiAssistant: "AI സഹായി",
+    aiAssistantDesc: "ഡോക്യുമെന്റുകൾ സംഗ്രഹിക്കാനും വിവരണം തയ്യാറാക്കാനും സഹായം. AI ഇന്റഗ്രേഷൻ ഉടൻ.",
+    openAssistant: "സഹായിയെ തുറക്കുക",
+    describeWithAI: "AI ഉപയോഗിച്ച് വിവരണം",
+    typeMessage: "സന്ദേശം ടൈപ്പ് ചെയ്യുക…",
+    send: "അയയ്ക്കുക",
+    close: "അടയ്ക്കുക",
   },
 }
 
@@ -236,6 +252,41 @@ export function KMRLDashboard() {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [documents, setDocuments] = useState(documentsByDepartment)
+
+  const [isChatOpen, setIsChatOpen] = useState(false)
+  const [chatMessages, setChatMessages] = useState<Array<{ role: "user" | "assistant"; content: string }>>([
+    {
+      role: "assistant",
+      content: "Hi! I can help describe your documents and answer questions. AI integration will be added soon.",
+    },
+  ])
+  const [chatInput, setChatInput] = useState("")
+
+  const openChat = (prefill?: string) => {
+    setIsChatOpen(true)
+    if (prefill) setChatInput(prefill)
+  }
+
+  const handleChatSend = (e: React.FormEvent) => {
+    e.preventDefault()
+    const value = chatInput.trim()
+    if (!value) return
+    setChatMessages((prev) => [
+      ...prev,
+      { role: "user", content: value },
+      {
+        role: "assistant",
+        content: "Thanks! Once AI is connected, I'll generate a concise description or answer your query.",
+      },
+    ])
+    setChatInput("")
+  }
+
+  const generateAIDescriptionPrompt = () => {
+    return uploadedFiles.length
+      ? `Please help me write a concise description for these files: ${uploadedFiles.map((f) => f.name).join(", ")}`
+      : "Please help me write a concise description for my document."
+  }
 
   const toggleTheme = () => {
     setIsDark(!isDark)
@@ -393,8 +444,8 @@ export function KMRLDashboard() {
                             activity.status === "success"
                               ? "bg-green-500/10 text-green-500"
                               : activity.status === "warning"
-                              ? "bg-orange-500/10 text-orange-500"
-                              : "bg-red-500/10 text-red-500"
+                                ? "bg-orange-500/10 text-orange-500"
+                                : "bg-red-500/10 text-red-500"
                           }`}
                         >
                           {activity.status === "success" ? "✅" : activity.status === "warning" ? "⚠️" : "❌"}
@@ -406,12 +457,12 @@ export function KMRLDashboard() {
                                 ? activity.action === "Document uploaded"
                                   ? text[language].documentUploaded
                                   : activity.action === "Invoice processed"
-                                  ? text[language].invoiceProcessed
-                                  : activity.action === "PO approved"
-                                  ? text[language].poApproved
-                                  : activity.action === "Incident reported"
-                                  ? text[language].incidentReported
-                                  : activity.action
+                                    ? text[language].invoiceProcessed
+                                    : activity.action === "PO approved"
+                                      ? text[language].poApproved
+                                      : activity.action === "Incident reported"
+                                        ? text[language].incidentReported
+                                        : activity.action
                                 : activity.action}
                             </p>
                             <span className="text-xs text-muted-foreground">
@@ -419,8 +470,8 @@ export function KMRLDashboard() {
                                 ? activity.time.includes("hours")
                                   ? activity.time.replace("hours ago", ` ${text[language].hoursAgo}`)
                                   : activity.time.includes("day")
-                                  ? activity.time.replace("day ago", ` ${text[language].dayAgo}`)
-                                  : activity.time
+                                    ? activity.time.replace("day ago", ` ${text[language].dayAgo}`)
+                                    : activity.time
                                 : activity.time}
                             </span>
                           </div>
@@ -461,14 +512,14 @@ export function KMRLDashboard() {
                             ? dept === "Maintenance"
                               ? text[language].maintenance
                               : dept === "Incident Reports"
-                              ? text[language].incidentReport
-                              : dept === "Vendor Invoices"
-                              ? text[language].vendorInvoices
-                              : dept === "PO"
-                              ? text[language].po
-                              : dept === "HR"
-                              ? text[language].hr
-                              : dept
+                                ? text[language].incidentReport
+                                : dept === "Vendor Invoices"
+                                  ? text[language].vendorInvoices
+                                  : dept === "PO"
+                                    ? text[language].po
+                                    : dept === "HR"
+                                      ? text[language].hr
+                                      : dept
                             : dept}
                         </SelectItem>
                       ))}
@@ -513,6 +564,25 @@ export function KMRLDashboard() {
                     rows={3}
                   />
                 </div>
+
+                <Card className="bg-card border border-border">
+                  <CardHeader>
+                    <CardTitle className="text-base">{text[language].aiAssistant}</CardTitle>
+                    <CardDescription>{text[language].aiAssistantDesc}</CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex items-center justify-between gap-3">
+                    <div className="text-sm text-muted-foreground">{text[language].describeWithAI}</div>
+                    <Button
+                      variant="outline"
+                      className="bg-background"
+                      onClick={() => openChat(generateAIDescriptionPrompt())}
+                      aria-label={text[language].openAssistant}
+                      title={text[language].openAssistant}
+                    >
+                      🤖 {text[language].openAssistant}
+                    </Button>
+                  </CardContent>
+                </Card>
 
                 {uploadedFiles.length > 0 && (
                   <div className="space-y-4">
@@ -670,7 +740,7 @@ export function KMRLDashboard() {
                   onClick={() => setActiveSection(item.id)}
                   className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all duration-200 ${
                     activeSection === item.id
-                      ? "bg-[#f2f2f2] dark:bg-zinc-800 text-sidebar-foreground shadow-sm"
+                      ? "bg-primary text-primary-foreground shadow-sm"
                       : "text-sidebar-foreground hover:bg-sidebar-accent hover:shadow-sm"
                   }`}
                 >
@@ -679,7 +749,7 @@ export function KMRLDashboard() {
                     <p className="font-medium">{item.name}</p>
                     <p
                       className={`text-xs transition-colors ${
-                        activeSection === item.id ? "text-sidebar-foreground/80" : "text-sidebar-foreground/60"
+                        activeSection === item.id ? "text-primary-foreground/80" : "text-sidebar-foreground/60"
                       }`}
                     >
                       {item.description}
@@ -706,14 +776,14 @@ export function KMRLDashboard() {
                   ? user?.department === "Maintenance"
                     ? text[language].maintenance
                     : user?.department === "Incident Reports"
-                    ? text[language].incidentReport
-                    : user?.department === "Vendor Invoices"
-                    ? text[language].vendorInvoices
-                    : user?.department === "PO"
-                    ? text[language].po
-                    : user?.department === "HR"
-                    ? text[language].hr
-                    : user?.department
+                      ? text[language].incidentReport
+                      : user?.department === "Vendor Invoices"
+                        ? text[language].vendorInvoices
+                        : user?.department === "PO"
+                          ? text[language].po
+                          : user?.department === "HR"
+                            ? text[language].hr
+                            : user?.department
                   : user?.department}
               </p>
             </div>
@@ -766,6 +836,74 @@ export function KMRLDashboard() {
         <main className="flex-1 p-6 overflow-auto bg-muted/30">
           <div className="max-w-7xl mx-auto">{renderDashboardContent()}</div>
         </main>
+      </div>
+
+      <div className="fixed bottom-6 right-6 z-50">
+        {/* Toggle Button */}
+        {!isChatOpen && (
+          <Button
+            onClick={() => openChat()}
+            className="shadow-lg bg-primary text-primary-foreground hover:bg-primary/90 rounded-full px-4 py-6 h-auto"
+            aria-label={text[language].chatWithAI}
+            title={text[language].chatWithAI}
+          >
+            <span className="mr-2">🤖</span>
+            <span className="font-medium">{text[language].chatWithAI}</span>
+          </Button>
+        )}
+
+        {/* Chat Panel */}
+        {isChatOpen && (
+          <div className="w-[360px] max-w-[92vw] bg-card border border-border rounded-xl shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/40">
+              <div className="flex items-center gap-2">
+                <span className="text-xl">🤖</span>
+                <p className="font-semibold text-foreground">{text[language].aiAssistant}</p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="bg-background"
+                onClick={() => setIsChatOpen(false)}
+                aria-label={text[language].close}
+                title={text[language].close}
+              >
+                ✖
+              </Button>
+            </div>
+
+            <div className="max-h-[60vh] overflow-y-auto p-3 space-y-2">
+              {chatMessages.map((m, i) => (
+                <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                  <div
+                    className={`px-3 py-2 rounded-lg text-sm leading-relaxed ${
+                      m.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+                    }`}
+                  >
+                    {m.content}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <form
+              onSubmit={handleChatSend}
+              className="p-3 border-t border-border bg-background flex items-center gap-2"
+            >
+              <input
+                type="text"
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                placeholder={text[language].typeMessage}
+                className="flex-1 h-10 rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary"
+                aria-label={text[language].typeMessage}
+              />
+              <Button type="submit" className="h-10">
+                {text[language].send}
+              </Button>
+            </form>
+          </div>
+        )}
       </div>
     </div>
   )

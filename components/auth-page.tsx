@@ -40,10 +40,18 @@ export function AuthPage() {
   return (
     <div className={`min-h-screen flex ${isDark ? "dark" : ""}`}>
       {/* Left Side - Branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-blue-600 to-blue-800 text-white flex-col justify-center items-center p-12 relative">
-        <div className="text-center">
-          <h1 className="text-4xl font-bold mb-4">{text[language].title}</h1>
-          <p className="text-xl opacity-90 mb-8">{text[language].subtitle}</p>
+      <div className="hidden lg:flex lg:w-1/2 relative text-white flex-col justify-center items-center p-12">
+        <div
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+          style={{
+            backgroundImage: `url('https://media.licdn.com/dms/image/v2/C561BAQFPWjm1kzcrFA/company-background_10000/company-background_10000/0/1626412086283/metrorailkochi_cover?e=2147483647&v=beta&t=TCFoNVMhKPidUMFdJ0npIe37NO7mvE2H3qv-gs1ov1A')`,
+          }}
+        />
+        <div className="absolute inset-0 bg-black/50" />
+
+        <div className="text-center relative z-10">
+          <h1 className="text-4xl font-bold mb-4 drop-shadow-lg">{text[language].title}</h1>
+          <p className="text-xl opacity-90 mb-8 drop-shadow-md">{text[language].subtitle}</p>
           <div className="w-24 h-1 bg-white/30 mx-auto"></div>
         </div>
       </div>

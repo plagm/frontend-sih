@@ -135,7 +135,7 @@ export function SignInForm({ onSwitchToSignUp }: SignInFormProps) {
                 className="text-sm text-primary hover:underline"
               >
                 Back to Username
-              </button>
+            </button>
             </div>
           </form>
         )}
