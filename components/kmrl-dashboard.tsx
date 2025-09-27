@@ -5,9 +5,9 @@ import { useState, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { Input } from "@/components/ui/input" // Input component for adding keywords
 import { useAuth } from "./auth-context"
 import {
   Dialog,
@@ -18,7 +18,13 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog"
 
-// NOTE: All constant data (text, getSidebarItems, mockStats, etc.) is unchanged.
+// --- ICONS for the details popup ---
+const FileIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+const CategoryIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m18 8-4-4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10Z"></path><path d="M18 8h-4V4"></path></svg>
+const LanguageIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 8 6 6"></path><path d="m4 14 6-6 2-3"></path><path d="M2 5h12"></path><path d="M7 2h1"></path><path d="m22 22-5-10-5 10"></path><path d="M14 18h6"></path></svg>
+const CalendarIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line></svg>
+// ------------------------------------
+
 const text = {
   en: {
     welcome: "Welcome back",
@@ -99,6 +105,12 @@ const text = {
     uploadNow: "Upload Now",
     back: "Back",
     skipChatUpload: "Upload without chat",
+    // New text for keywords feature
+    keywords: "Keywords",
+    addKeyword: "Add Keyword",
+    confirmKeywords: "Confirm Keywords",
+    aiSuggestedKeywords: "AI Suggested Keywords",
+    addKeywordsDesc: "Review, add, or remove keywords to improve document searchability.",
   },
   ml: {
     welcome: "സ്വാഗതം",
@@ -179,8 +191,15 @@ const text = {
     uploadNow: "ഇപ്പോൾ അപ്‌ലോഡ് ചെയ്യുക",
     back: "തിരികെ",
     skipChatUpload: "ചാറ്റ് ഇല്ലാതെ അപ്‌ലോഡ് ചെയ്യുക",
+     // New text for keywords feature
+    keywords: "കീവേഡുകൾ",
+    addKeyword: "കീവേഡ് ചേർക്കുക",
+    confirmKeywords: "കീവേഡുകൾ സ്ഥിരീകരിക്കുക",
+    aiSuggestedKeywords: "AI നിർദ്ദേശിച്ച കീവേഡുകൾ",
+    addKeywordsDesc: "ഡോക്യുമെന്റ് കണ്ടെത്തൽ എളുപ്പമാക്കാൻ കീവേഡുകൾ ചേർക്കുക, മാറ്റം വരുത്തുക, അല്ലെങ്കിൽ നീക്കം ചെയ്യുക.",
   },
 }
+
 
 const getSidebarItems = (language: "en" | "ml") => [
   {
@@ -251,38 +270,53 @@ const recentActivity = [
   },
 ]
 
+
+// --- MODIFIED: Bilingual data structure for documents ---
 const documentsByDepartment: Record<string, any[]> = {
-  Maintenance: [
-    {
-      name: "Equipment_Maintenance_Log.pdf",
-      size: 2048576,
-      uploadDate: "2024-01-15",
-      description: "Monthly maintenance records",
-    },
-    { name: "Safety_Inspection_Report.pdf", size: 1536000, uploadDate: "2024-01-10" },
-  ],
-  "Incident Reports": [
-    {
-      name: "Incident_Report_001.pdf",
-      size: 1024000,
-      uploadDate: "2024-01-12",
-      description: "Platform safety incident",
-    },
-  ],
-  "Vendor Invoices": [
-    { name: "Invoice_VEN_001.pdf", size: 512000, uploadDate: "2024-01-14", description: "Cleaning services invoice" },
-    { name: "Invoice_VEN_002.pdf", size: 768000, uploadDate: "2024-01-13" },
-  ],
-  PO: [{ name: "PO_2024_001.pdf", size: 1280000, uploadDate: "2024-01-11", description: "Equipment purchase order" }],
-  HR: [
-    {
-      name: "Employee_Handbook.pdf",
-      size: 3072000,
-      uploadDate: "2024-01-09",
-      description: "Updated employee guidelines",
-    },
-  ],
-}
+    Maintenance: [
+      {
+        name: "KMRL_Route_Map_2025.pdf",
+        size: 2450000,
+        uploadDate: "2025-09-25",
+        category: "Operations",
+        language: "Bilingual",
+        summary: {
+          en: "This document is a comprehensive map of the Kochi Metro (KMRL) network. It details all operational lines, station names, interchange points, and key city landmarks. The map also includes a legend explaining symbols for accessibility features, parking facilities, and feeder service connections.",
+          ml: "ഈ പ്രമാണം കൊച്ചി മെട്രോയുടെ (കെഎംആർഎൽ) ഒരു സമ്പൂർണ്ണ ഭൂപടമാണ്. ഇത് എല്ലാ പ്രവർത്തന ലൈനുകൾ, സ്റ്റേഷൻ പേരുകൾ, ഇന്റർചേഞ്ച് പോയിന്റുകൾ, നഗരത്തിലെ പ്രധാന സ്ഥലങ്ങൾ എന്നിവ വിശദമാക്കുന്നു. ഭൂപടത്തിൽ പ്രവേശനക്ഷമത, പാർക്കിംഗ് സൗകര്യങ്ങൾ, ഫീഡർ സേവന കണക്ഷനുകൾ എന്നിവയ്ക്കുള്ള ചിഹ്നങ്ങൾ വിശദീകരിക്കുന്ന ഒരു ലെജൻഡും ഉൾപ്പെടുന്നു.",
+        },
+        keywords: ["KMRL", "Kochi Metro", "Route Map", "Stations", "Public Transport"],
+      },
+      {
+        name: "Equipment_Maintenance_Log.pdf",
+        size: 2048576,
+        uploadDate: "2024-01-15",
+        category: "Maintenance",
+        language: "English",
+        summary: {
+            en: "Monthly maintenance records for the primary rolling stock, including detailed inspection checklists and service history.",
+            ml: "പ്രധാന റോളിംഗ് സ്റ്റോക്കിന്റെ പ്രതിമാസ മെയിന്റനൻസ് രേഖകൾ, വിശദമായ പരിശോധന ചെക്ക്‌ലിസ്റ്റുകളും സേവന ചരിത്രവും ഉൾപ്പെടെ.",
+        },
+        keywords: ["Maintenance", "Rolling Stock", "Inspection"],
+      },
+    ],
+    "Incident Reports": [
+      {
+        name: "Incident_Report_001.pdf",
+        size: 1024000,
+        uploadDate: "2024-01-12",
+        category: "Safety",
+        language: "Bilingual",
+        summary: {
+            en: "Report detailing a minor safety incident on Platform 3 at Aluva station, including witness statements and corrective actions taken.",
+            ml: "ആലുവ സ്റ്റേഷനിലെ പ്ലാറ്റ്ഫോം 3-ൽ നടന്ന ഒരു ചെറിയ സുരക്ഷാ സംഭവം വിശദീകരിക്കുന്ന റിപ്പോർട്ട്, സാക്ഷിമൊഴികളും സ്വീകരിച്ച തിരുത്തൽ നടപടികളും ഉൾപ്പെടെ.",
+        },
+        keywords: ["Incident", "Safety", "Aluva"],
+      },
+    ],
+    "Vendor Invoices": [],
+    PO: [],
+    HR: [],
+  }
 
 export function KMRLDashboard() {
   const [activeSection, setActiveSection] = useState("dashboard")
@@ -291,7 +325,6 @@ export function KMRLDashboard() {
   const { user, logout } = useAuth()
 
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([])
-  const [selectedDepartment, setSelectedDepartment] = useState("")
   const [description, setDescription] = useState("")
   const [dragActive, setDragActive] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -306,13 +339,21 @@ export function KMRLDashboard() {
   const [docChatInput, setDocChatInput] = useState("")
   const [docChatMessages, setDocChatMessages] = useState<Array<{ role: "user" | "assistant"; content: string }>>([])
 
+  // --- MODIFIED: Added Keywords to the upload flow ---
   const [showDocPopup, setShowDocPopup] = useState(false)
-  const [docFlowStep, setDocFlowStep] = useState<"summary" | "chat">("summary")
+  const [docFlowStep, setDocFlowStep] = useState<"summary" | "keywords" | "chat">("summary")
   const [summaryText, setSummaryText] = useState("")
   const [summaryLocked, setSummaryLocked] = useState(false)
   const [pendingFiles, setPendingFiles] = useState<File[]>([])
   const [pendingDepartment, setPendingDepartment] = useState("")
   const [lastUploadedFileNames, setLastUploadedFileNames] = useState<string[]>([])
+  const [pendingKeywords, setPendingKeywords] = useState<string[]>([])
+  const [newKeyword, setNewKeyword] = useState("")
+  
+  // State for the details popup
+  const [showDetailsPopup, setShowDetailsPopup] = useState(false)
+  const [selectedDocDetails, setSelectedDocDetails] = useState<any>(null)
+  const [detailsLang, setDetailsLang] = useState<"en" | "ml">("en")
 
   const openChat = (prefill?: string) => {
     setIsChatOpen(true)
@@ -392,16 +433,13 @@ export function KMRLDashboard() {
       alert("Please select files to upload first.")
       return
     }
-    if (!selectedDepartment) {
-      alert("Please select a department.")
-      return
-    }
 
     setPendingFiles(uploadedFiles)
-    setPendingDepartment(selectedDepartment)
+    setPendingDepartment("Maintenance")
     setLastUploadedFileNames(uploadedFiles.map((f) => f.name))
 
-    const hardcodedSummary = `**Subject:** Weekend Service Suspension for Track Maintenance
+    const hardcodedSummary = {
+        en: `**Subject:** Weekend Service Suspension for Track Maintenance
 
 **Affected Route:** No metro service between Maharaja's College and M.G. Road stations.
 
@@ -412,13 +450,46 @@ export function KMRLDashboard() {
 **Reason:** Urgent track maintenance and signaling work is scheduled to ensure passenger safety and service reliability.
 
 **Resumption of Service:** Normal services will resume on all lines from the first train on Monday, September 29, 2025.
-`
+`,
+        ml: `**വിഷയം:** ട്രാക്ക് അറ്റകുറ്റപ്പണിക്കായി വാരാന്ത്യ സർവീസ് നിർത്തിവയ്ക്കൽ
 
-    setSummaryText(description.trim() ? description.trim() : hardcodedSummary)
+**ബാധിക്കുന്ന റൂട്ട്:** മഹാരാജാസ് കോളേജ്, എം.ജി. റോഡ് സ്റ്റേഷനുകൾക്കിടയിൽ മെട്രോ സർവീസ് ഉണ്ടായിരിക്കുന്നതല്ല.
+
+**തീയതിയും സമയവും:**
+- ആരംഭിക്കുന്നത്: ശനിയാഴ്ച, സെപ്റ്റംബർ 27, 2025, രാവിലെ 6:00-ന്.
+- അവസാനിക്കുന്നത്: ഞായറാഴ്ച, സെപ്റ്റംബർ 28, 2025, രാത്രി 10:00-ന്.
+
+**കാരണം:** യാത്രക്കാരുടെ സുരക്ഷയും സേവന വിശ്വാസ്യതയും ഉറപ്പാക്കാൻ അടിയന്തര ട്രാക്ക് അറ്റകുറ്റപ്പണികളും സിഗ്നലിംഗ് ജോലികളും ഷെഡ്യൂൾ ചെയ്തിട്ടുണ്ട്.
+
+**സേവനം പുനരാരംഭിക്കൽ:** തിങ്കളാഴ്ച, സെപ്റ്റംബർ 29, 2025-ലെ ആദ്യ ട്രെയിൻ മുതൽ എല്ലാ ലൈനുകളിലും സാധാരണ സർവീസുകൾ പുനരാരംഭിക്കും.
+`
+    }
+
+    setSummaryText(description.trim() ? description.trim() : hardcodedSummary[language])
 
     setSummaryLocked(false)
     setDocFlowStep("summary")
     setShowDocPopup(true)
+  }
+
+  // --- NEW: Function to handle summary confirmation and generate keywords ---
+  const handleConfirmSummary = () => {
+    setSummaryLocked(true);
+    // Simulate AI keyword generation based on summary
+    const generatedKeywords = ['Service Suspension', 'Track Maintenance', 'Maharaja\'s College', 'M.G. Road', 'Weekend'];
+    setPendingKeywords(generatedKeywords);
+    setDocFlowStep("keywords");
+  }
+
+  const handleAddKeyword = () => {
+    if (newKeyword && !pendingKeywords.includes(newKeyword)) {
+        setPendingKeywords([...pendingKeywords, newKeyword]);
+        setNewKeyword("");
+    }
+  }
+
+  const handleRemoveKeyword = (keywordToRemove: string) => {
+    setPendingKeywords(pendingKeywords.filter(k => k !== keywordToRemove));
   }
 
   const finalizeUpload = () => {
@@ -432,7 +503,13 @@ export function KMRLDashboard() {
       name: file.name,
       size: file.size,
       uploadDate: today,
-      description: summaryText.trim() ? summaryText.trim() : undefined,
+      summary: { // Save in bilingual format
+        en: summaryText, // For this demo, we assume the edited text is English
+        ml: "ഇതൊരു ഡെമോ മലയാള സംഗ്രഹമാണ്. യഥാർത്ഥ ഉള്ളടക്കം ഇവിടെ ചേർക്കും.",
+      },
+      category: "General",
+      language: "Bilingual",
+      keywords: pendingKeywords, // Save the final keywords
     }))
 
     setDocuments((prev) => ({
@@ -441,17 +518,16 @@ export function KMRLDashboard() {
     }))
 
     setUploadedFiles([])
-    setSelectedDepartment("")
     setDescription("")
     setPendingFiles([])
     setPendingDepartment("")
     setSummaryText("")
+    setPendingKeywords([]);
     setSummaryLocked(false)
     setDocFlowStep("summary")
     setShowDocPopup(false)
   }
 
-  // --- MODIFIED: New welcome message for the doc chat ---
   const openDocChat = () => {
     setShowDocChat(true)
     setDocChatMessages([
@@ -461,17 +537,15 @@ export function KMRLDashboard() {
       },
     ])
   }
-  // --- End of modification ---
 
-
-  // --- MODIFIED: Demo chatbot logic ---
   const handleDocChatSend = (e: React.FormEvent) => {
     e.preventDefault()
     const value = docChatInput.trim()
     if (!value) return
 
     const lowerCaseValue = value.toLowerCase()
-    let assistantResponse = "I can only answer questions about the service suspension notice. Please ask about the route, date, or reason for the maintenance."
+    let assistantResponse =
+      "I can only answer questions about the service suspension notice. Please ask about the route, date, or reason for the maintenance."
 
     if (lowerCaseValue.includes("hello") || lowerCaseValue.includes("hi")) {
       assistantResponse = "Hello! How can I help you with the service suspension document?"
@@ -480,15 +554,20 @@ export function KMRLDashboard() {
     } else if (lowerCaseValue.includes("where") || lowerCaseValue.includes("route") || lowerCaseValue.includes("station")) {
       assistantResponse = "The service suspension is between Maharaja's College and M.G. Road stations."
     } else if (lowerCaseValue.includes("when") || lowerCaseValue.includes("date") || lowerCaseValue.includes("start")) {
-        assistantResponse = "The suspension starts on Saturday, September 27, 2025, at 6:00 AM and ends on Sunday, September 28, 2025, at 10:00 PM."
+      assistantResponse =
+        "The suspension starts on Saturday, September 27, 2025, at 6:00 AM and ends on Sunday, September 28, 2025, at 10:00 PM."
     } else if (lowerCaseValue.includes("end") || lowerCaseValue.includes("finish") || lowerCaseValue.includes("over")) {
       assistantResponse = "The work is scheduled to end on Sunday, September 28, 2025, at 10:00 PM."
-    } else if (lowerCaseValue.includes("resume") || lowerCaseValue.includes("normal") || lowerCaseValue.includes("back")) {
+    } else if (
+      lowerCaseValue.includes("resume") ||
+      lowerCaseValue.includes("normal") ||
+      lowerCaseValue.includes("back")
+    ) {
       assistantResponse = "Normal train services will resume from the first train on Monday, September 29, 2025."
     } else if (lowerCaseValue.includes("why") || lowerCaseValue.includes("reason")) {
       assistantResponse = "The suspension is due to urgent track maintenance and signaling work to ensure passenger safety."
     }
-    
+
     setDocChatMessages((prev) => [
       ...prev,
       { role: "user", content: value },
@@ -496,8 +575,12 @@ export function KMRLDashboard() {
     ])
     setDocChatInput("")
   }
-  // --- End of modification ---
 
+  const handleViewDetails = (doc: any) => {
+    setSelectedDocDetails(doc)
+    setDetailsLang(language); // Set initial language from app state
+    setShowDetailsPopup(true)
+  }
 
   const sidebarItems = getSidebarItems(language)
 
@@ -621,39 +704,12 @@ export function KMRLDashboard() {
             <Card className="bg-card border border-border shadow-sm">
               <CardHeader>
                 <CardTitle className="text-xl">{text[language].uploadDocuments}</CardTitle>
-                <CardDescription>Upload files to specific departments with descriptions</CardDescription>
+                <CardDescription>
+                  Upload files to the default department (Maintenance) with descriptions
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                <div className="space-y-2">
-                  <Label htmlFor="department" className="text-sm font-medium">
-                    {text[language].selectDepartment}
-                  </Label>
-                  <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
-                    <SelectTrigger className="bg-background border-border">
-                      <SelectValue placeholder={text[language].chooseDepartment} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {departments.map((dept) => (
-                        <SelectItem key={dept} value={dept}>
-                          {language === "ml"
-                            ? dept === "Maintenance"
-                              ? text[language].maintenance
-                              : dept === "Incident Reports"
-                                ? text[language].incidentReport
-                                : dept === "Vendor Invoices"
-                                  ? text[language].vendorInvoices
-                                  : dept === "PO"
-                                    ? text[language].po
-                                    : dept === "HR"
-                                      ? text[language].hr
-                                      : dept
-                            : dept}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
+                
                 <div
                   className={`border-2 border-dashed border-border rounded-lg p-8 text-center transition-colors ${
                     dragActive ? "border-primary bg-primary/5" : ""
@@ -722,11 +778,7 @@ export function KMRLDashboard() {
                     </div>
 
                     <div className="flex gap-3 pt-4">
-                      <Button
-                        onClick={handleUpload}
-                        disabled={!selectedDepartment}
-                        className="bg-primary text-primary-foreground hover:bg-primary/90"
-                      >
+                      <Button onClick={handleUpload} className="bg-primary text-primary-foreground hover:bg-primary/90">
                         📤 {text[language].uploadDocuments}
                       </Button>
                       <Button variant="outline" onClick={() => setUploadedFiles([])} className="bg-background">
@@ -759,7 +811,7 @@ export function KMRLDashboard() {
                     </CardDescription>
                   </div>
                   {departmentDocs.length > 0 && (
-                    <Button variant="outline" size="sm" className="bg-background">
+                    <Button variant="outline" size="sm" onClick={() => setActiveSection('upload')} className="bg-background">
                       ➕ {text[language].addDocument}
                     </Button>
                   )}
@@ -769,13 +821,17 @@ export function KMRLDashboard() {
                 {departmentDocs.length > 0 ? (
                   <div className="space-y-3">
                     {departmentDocs.map((doc, index) => (
-                      <div key={index} className="flex items-center justify-between p-4 bg-muted/50 rounded-lg group">
+                      <button
+                        key={index}
+                        onClick={() => handleViewDetails(doc)}
+                        className="w-full flex items-center justify-between p-4 bg-muted/50 rounded-lg group text-left hover:bg-muted transition-colors"
+                      >
                         <div className="flex items-center gap-4">
                           <div className="p-3 bg-primary/10 rounded-lg">
                             <span className="text-2xl">📄</span>
                           </div>
-                          <div className="flex-1">
-                            <p className="font-medium text-foreground">{doc.name}</p>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium text-foreground truncate">{doc.name}</p>
                             <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
                               <span>{formatFileSize(doc.size)}</span>
                               <span>•</span>
@@ -783,21 +839,16 @@ export function KMRLDashboard() {
                                 {text[language].uploaded}: {doc.uploadDate}
                               </span>
                             </div>
-                            {doc.description && (
-                              <p className="text-sm text-muted-foreground mt-2 bg-background rounded px-2 py-1 inline-block">
-                                {doc.description}
-                              </p>
-                            )}
                           </div>
                         </div>
                         <Button
-                          variant="outline"
-                          size="sm"
+                          variant="ghost"
+                          size="icon"
                           className="bg-background opacity-0 group-hover:opacity-100 transition-opacity"
                         >
-                          ⬇️ {text[language].download}
+                          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v.01"/><path d="M12 12v.01"/><path d="M12 19v.01"/></svg>
                         </Button>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 ) : (
@@ -989,74 +1040,93 @@ export function KMRLDashboard() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              {docFlowStep === "summary" ? text[language].postUploadTitleSummary : text[language].docAssistant}
+                {docFlowStep === 'summary' && text[language].postUploadTitleSummary}
+                {docFlowStep === 'keywords' && text[language].keywords}
+                {docFlowStep === 'chat' && text[language].docAssistant}
             </DialogTitle>
             <DialogDescription>
-              {docFlowStep === "summary" ? text[language].postUploadDescSummary : text[language].askAboutThisDocument}
+                {docFlowStep === 'summary' && text[language].postUploadDescSummary}
+                {docFlowStep === 'keywords' && text[language].addKeywordsDesc}
+                {docFlowStep === 'chat' && text[language].askAboutThisDocument}
             </DialogDescription>
           </DialogHeader>
 
-          {lastUploadedFileNames.length > 0 && (
-            <div className="rounded-md bg-muted/50 p-2 text-sm text-muted-foreground mb-2">
-              {lastUploadedFileNames.join(", ")}
-            </div>
+          {docFlowStep === 'summary' && (
+             <div className="space-y-2">
+             <Label htmlFor="summaryText" className="text-sm font-medium">
+               {text[language].summaryLabel}
+             </Label>
+             <Textarea
+               id="summaryText"
+               value={summaryText}
+               onChange={(e) => setSummaryText(e.target.value)}
+               placeholder={text[language].enterSummaryPlaceholder}
+               rows={10}
+             />
+           </div>
           )}
 
-          {docFlowStep === "summary" && (
-            <div className="space-y-2">
-              <Label htmlFor="summaryText" className="text-sm font-medium">
-                {text[language].summaryLabel}
-              </Label>
-              <Textarea
-                id="summaryText"
-                value={summaryText}
-                onChange={(e) => setSummaryText(e.target.value)}
-                placeholder={text[language].enterSummaryPlaceholder}
-                rows={10}
-                disabled={summaryLocked}
-              />
-              {summaryLocked && <p className="text-xs text-muted-foreground">{text[language].summaryConfirmedNote}</p>}
-            </div>
-          )}
-
-          {docFlowStep === "chat" && (
-            <div className="space-y-3">
-              <div className="rounded-md border bg-background p-3 text-sm">
-                <p className="text-foreground mb-2">{text[language].summaryLabel}</p>
-                <div className="rounded bg-muted p-2 text-foreground whitespace-pre-wrap">{summaryText || "—"}</div>
-              </div>
-              <div className="rounded-md border bg-background p-3 text-sm">
-                <p className="text-foreground mb-2">{text[language].proceedToChat}</p>
-                <div className="flex gap-2">
-                  <Button onClick={openDocChat}>🤖 {text[language].proceedToChat}</Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setSummaryLocked(false)
-                      setDocFlowStep("summary")
-                    }}
-                    className="bg-background"
-                  >
-                    ← {text[language].back}
-                  </Button>
+          {docFlowStep === 'keywords' && (
+             <div className="space-y-4">
+                <div>
+                    <Label className="text-sm font-medium">{text[language].aiSuggestedKeywords}</Label>
+                    <div className="flex flex-wrap gap-2 pt-2">
+                        {pendingKeywords.map(keyword => (
+                            <span key={keyword} className="flex items-center gap-1 bg-primary/10 text-primary text-sm font-medium pl-3 pr-2 py-1 rounded-full">
+                                {keyword}
+                                <button onClick={() => handleRemoveKeyword(keyword)} className="text-primary hover:bg-primary/20 rounded-full">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                </button>
+                            </span>
+                        ))}
+                    </div>
                 </div>
-              </div>
-            </div>
+                <div className="flex items-center gap-2">
+                    <Input 
+                        value={newKeyword}
+                        onChange={e => setNewKeyword(e.target.value)}
+                        onKeyDown={e => e.key === 'Enter' && handleAddKeyword()}
+                        placeholder={text[language].addKeyword + "..."}
+                    />
+                    <Button onClick={handleAddKeyword}>{text[language].addKeyword}</Button>
+                </div>
+             </div>
+          )}
+
+          {docFlowStep === 'chat' && (
+             <div className="space-y-3">
+             <div className="rounded-md border bg-background p-3 text-sm">
+               <p className="text-foreground mb-2">{text[language].summaryLabel}</p>
+               <div className="rounded bg-muted p-2 text-foreground whitespace-pre-wrap max-h-32 overflow-auto">{summaryText || "—"}</div>
+             </div>
+             <div className="rounded-md border bg-background p-3 text-sm">
+               <p className="text-foreground mb-2">{text[language].proceedToChat}</p>
+               <div className="flex gap-2">
+                 <Button onClick={openDocChat}>🤖 {text[language].proceedToChat}</Button>
+                 <Button
+                   variant="outline"
+                   onClick={() => { setDocFlowStep("keywords"); }}
+                   className="bg-background"
+                 >
+                   ← {text[language].back}
+                 </Button>
+               </div>
+             </div>
+           </div>
           )}
 
           <DialogFooter className="gap-2 sm:gap-0">
-            {docFlowStep === "summary" ? (
-              <Button
-                className="bg-primary text-primary-foreground"
-                onClick={() => {
-                  setSummaryLocked(true)
-                  setDocFlowStep("chat")
-                }}
-                disabled={summaryText.trim().length === 0}
-              >
-                ✅ {text[language].confirmSummary}
-              </Button>
-            ) : (
+            {docFlowStep === "summary" && (
+                <Button className="bg-primary text-primary-foreground" onClick={handleConfirmSummary} disabled={summaryText.trim().length === 0}>
+                    ✅ {text[language].confirmSummary}
+                </Button>
+            )}
+            {docFlowStep === "keywords" && (
+                 <Button className="bg-primary text-primary-foreground" onClick={() => setDocFlowStep("chat")}>
+                    ✅ {text[language].confirmKeywords}
+                </Button>
+            )}
+            {docFlowStep === "chat" && (
               <>
                 <Button className="bg-primary text-primary-foreground" onClick={finalizeUpload}>
                   ⬆️ {text[language].uploadNow}
@@ -1103,6 +1173,67 @@ export function KMRLDashboard() {
               {text[language].send}
             </Button>
           </form>
+        </DialogContent>
+      </Dialog>
+      
+      {/* --- NEW: Document Details Popup --- */}
+      <Dialog open={showDetailsPopup} onOpenChange={setShowDetailsPopup}>
+        <DialogContent className="sm:max-w-2xl bg-card">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-lg">
+                <span className="text-primary"><FileIcon /></span>
+                {selectedDocDetails?.name}
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 py-4 border-y border-border">
+            <div className="flex items-center gap-2 text-sm bg-muted/50 p-2 rounded-lg">
+                <span className="text-muted-foreground"><CategoryIcon /></span>
+                <strong>Category:</strong>
+                <span className="text-foreground">{selectedDocDetails?.category}</span>
+            </div>
+            <div className="flex items-center gap-2 text-sm bg-muted/50 p-2 rounded-lg">
+                <span className="text-muted-foreground"><LanguageIcon /></span>
+                <strong>Language:</strong>
+                <span className="text-foreground">{selectedDocDetails?.language}</span>
+            </div>
+            <div className="flex items-center gap-2 text-sm bg-muted/50 p-2 rounded-lg">
+                <span className="text-muted-foreground"><CalendarIcon /></span>
+                <strong>Uploaded:</strong>
+                <span className="text-foreground">{selectedDocDetails?.uploadDate}</span>
+            </div>
+          </div>
+          
+          <div className="space-y-4 py-4">
+              <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="font-semibold text-primary">AI-Generated Summary</h3>
+                    {selectedDocDetails?.language === 'Bilingual' && (
+                        <div className="flex items-center gap-1 border border-border p-0.5 rounded-md">
+                            <Button onClick={() => setDetailsLang('en')} variant={detailsLang === 'en' ? 'secondary' : 'ghost'} size="sm" className="h-7 px-2">EN</Button>
+                            <Button onClick={() => setDetailsLang('ml')} variant={detailsLang === 'ml' ? 'secondary' : 'ghost'} size="sm" className="h-7 px-2">മലയാളം</Button>
+                        </div>
+                    )}
+                  </div>
+                  <p className="text-sm text-foreground/80 bg-muted/50 p-3 rounded-md whitespace-pre-wrap">
+                      {selectedDocDetails?.summary?.[detailsLang] || selectedDocDetails?.summary?.en}
+                  </p>
+              </div>
+              <div>
+                  <h3 className="font-semibold mb-2 text-primary">Keywords</h3>
+                  <div className="flex flex-wrap gap-2">
+                      {selectedDocDetails?.keywords?.map((keyword: string) => (
+                          <span key={keyword} className="bg-primary/10 text-primary text-xs font-medium px-3 py-1 rounded-full">
+                              {keyword}
+                          </span>
+                      ))}
+                  </div>
+              </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowDetailsPopup(false)}>Close</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
